@@ -1,0 +1,182 @@
+# Pre-Registered Multiverse Protocol v1.0
+# NHANES Linked-Mortality Multiverse Research Pipeline (nhanes_mortality_multiverse_v1)
+# Locked prior to Gate 5 Production Execution (subject to Research Reviewer C Gate 4 sign-off)
+
+protocol_version: "1.0.0"
+status: "FROZEN_LOCKED"
+created_utc: "2026-12-15T12:37:00+00:00"
+locked_utc: "2026-12-15T12:58:00+00:00"
+
+upstream_frozen_artifacts:
+  gate1_cohort_parquet: "data/derived/derived_cohort_v1.parquet"
+  gate1_cohort_sha256: "e79253336b2789178dbdfb57f4e00cf619025d851dcb97ccabd0e3a2b09bcf60"
+  gate2_engine_py: "engine/cox_tsl.py"
+  gate2_engine_sha256: "be60d60f977cbfa5b55b810a97570b099158a0553f2953e9183d26b0313794c5"
+  gate3_stress_manifest: "outputs/gate3_synthetic/GATE3_FREEZE_MANIFEST.json"
+
+grabdrop_and_reviewer_c_compliance:
+  cycles_included: ["D", "E", "F", "G", "H", "I", "J"]
+  cycles_excluded: ["P", "L"]
+  zero_jp_overlap_verified: true
+  cdc_2015_2018_ucod_disclosure_rule: >
+    CDC 2019 Public-Use Linked Mortality Files suppress UCOD_LEADING codes 3-9 into 10 for
+    Cycles I (2015-2016) and J (2017-2018). Accordingly, All-Cause (MORTSTAT==1) and Heart-Disease
+    (UCOD==1) mortality span all 7 cycles D-J (WT*_7CYC), whereas Composite CVD (UCOD in {1,5})
+    and Accidental Injury NCO (UCOD==4) are strictly restricted to Cycles D-H (WT*_5CYC_DH).
+  domain_preserving_tsl_variance: >
+    All weighted specifications retain full-design survey strata (SDMVSTRA) and PSUs (SDMVPSU)
+    via domain masking (U_i = 0 outside domain) with df = #PSU - #Strata and Wald t inference.
+  pregnancy_exclusion: "Always exclude is_pregnant == True (Cycle D oversampled pregnant women: 6.81%)."
+  zero_followup_handling: "Primary excludes PERMTH_EXM <= 0 (8 deceased adults); documented in Gate 1 & Gate 3."
+  zero_kcal_guard: "Always exclude DR1TKCAL <= 0 (4 fasted/water-only reliable DR1 recalls) for dietary exposures."
+  age_timescale_topcode_guard: "Age-as-timescale restricts to baseline RIDAGEYR < 80 to avoid Cycle E-J 80+ top-coding distortion."
+  cycle_adjustment_rule: "All follow-up timescale models include cycle fixed effects; age-as-timescale models stratify baseline hazard by cycle."
+  nco_interpretation_rule: >
+    Accidental Injury Mortality (UCOD==4, Cycles D-H only, D~86-104 events) serves as a residual-confounding
+    and frailty-bias calibrator. Models with EPV < 10 are explicitly flagged (never dropped), linear per-SD
+    specifications are prioritized for NCO calibration summaries, and NCO is strictly omitted for Cycle D+J
+    biomarkers (SERUM_VITC).
+  no_cherry_picking_rule: >
+    ALL specifications (null, contradictory, protective, harmful, EPV < 10, and non-convergent) are
+    preserved in full Parquet outputs and reported transparently in summary tables and figures.
+
+endpoints:
+  - name: "allcause"
+    label: "All-Cause Mortality"
+    col: "event_allcause"
+    cycles: "D_J"
+    role: "primary"
+  - name: "heart"
+    label: "Heart Disease Mortality (UCOD=1)"
+    col: "event_heart"
+    cycles: "D_J"
+    role: "secondary_cvd_7cycle"
+  - name: "cvd_dh"
+    label: "Composite CVD Mortality (Heart+Stroke, D-H)"
+    col: "event_cvd"
+    cycles: "D_H"
+    role: "secondary_cvd_5cycle"
+  - name: "accident_nco_dh"
+    label: "Accidental Injury NCO (UCOD=4, D-H)"
+    col: "event_accident_nco"
+    cycles: "D_H"
+    role: "negative_control"
+
+axes:
+  axis1_dietary_recall:
+    - "day1_dr1"
+    - "day12_mean"
+  axis2_exposure_spec:
+    - "std_per_sd_energy_adj"
+    - "willett_residual_per_sd"
+    - "quartile_q4_vs_q1"
+  axis3_sample_excl:
+    - "base_nonpreg_tpos"
+    - "implausible_kcal_excl"
+    - "exclude_baseline_cvd_cancer"
+    - "lag_24m_landmark"
+  axis4_adj_set:
+    - "M1_demographics"
+    - "M2_ses_lifestyle"
+    - "M3_full_clinical"
+  axis5_missing_mode:
+    - "complete_case"
+    - "missing_indicator"
+  axis6_survey_mode:
+    - "weighted_tsl"
+    - "unweighted_naive"
+  axis7_timescale_ties:
+    - "followup_efron"
+    - "followup_breslow"
+    - "age_timescale_efron"
+
+pilot_exposure_id: "NUT_FIBE"
+
+exposures:
+  - id: "NUT_FIBE"
+    label: "Dietary Fiber (g/d)"
+    type: "dietary"
+    energy_adjustable: true
+    col_day1: "DR1TFIBE"
+    col_day12: "DR12M_FIBE"
+    endpoints: ["allcause", "heart", "cvd_dh", "accident_nco_dh"]
+    rationale: "Canonical protective dietary exposure (Gate 4 Pilot exposure)."
+
+  - id: "HEI2015"
+    label: "Healthy Eating Index-2015 (0-100)"
+    type: "dietary"
+    energy_adjustable: false
+    col_day1: "HEI2015_D1"
+    col_day12: "HEI2015_D12"
+    axis2_levels: ["std_per_sd_energy_adj", "log1p_per_sd", "quartile_q4_vs_q1"]
+    endpoints: ["allcause", "heart", "cvd_dh", "accident_nco_dh"]
+    rationale: "Canonical holistic diet-quality score (already energy-standardized per 1,000 kcal)."
+
+  - id: "NUT_SODI"
+    label: "Dietary Sodium (mg/d)"
+    type: "dietary"
+    energy_adjustable: true
+    col_day1: "DR1TSODI"
+    col_day12: "DR12M_SODI"
+    endpoints: ["allcause", "heart", "cvd_dh", "accident_nco_dh"]
+    rationale: "High-vibration controversial cardiometabolic exposure sensitive to energy adjustment and reverse causation."
+
+  - id: "NUT_POTA"
+    label: "Dietary Potassium (mg/d)"
+    type: "dietary"
+    energy_adjustable: true
+    col_day1: "DR1TPOTA"
+    col_day12: "DR12M_POTA"
+    endpoints: ["allcause", "heart", "cvd_dh", "accident_nco_dh"]
+    rationale: "Protective cardiometabolic mineral contrasting against sodium."
+
+  - id: "NUT_SFAT"
+    label: "Dietary Saturated Fat (g/d)"
+    type: "dietary"
+    energy_adjustable: true
+    col_day1: "DR1TSFAT"
+    col_day12: "DR12M_SFAT"
+    endpoints: ["allcause", "heart", "cvd_dh", "accident_nco_dh"]
+    rationale: "Classic high-vibration macronutrient sensitive to energy adjustment and baseline CVD exclusion."
+
+  - id: "NUT_OMEGA3M"
+    label: "Marine Omega-3 EPA+DHA (g/d)"
+    type: "dietary"
+    energy_adjustable: true
+    col_day1: "DR1TOMEGA3M"
+    col_day12: "DR12M_OMEGA3M"
+    axis2_levels: ["std_per_sd_energy_adj", "log1p_per_sd", "quartile_q4_vs_q1"]
+    endpoints: ["allcause", "heart", "cvd_dh", "accident_nco_dh"]
+    rationale: "Highly right-skewed marine lipid exposure testing linear vs log-transformed vs quartile vibration."
+
+  - id: "NUT_VC"
+    label: "Dietary Vitamin C (mg/d)"
+    type: "dietary"
+    energy_adjustable: true
+    col_day1: "DR1TVC"
+    col_day12: "DR12M_VC"
+    endpoints: ["allcause", "heart", "cvd_dh", "accident_nco_dh"]
+    rationale: "Self-reported dietary Vitamin C paired directly against objective Serum Vitamin C (SERUM_VITC)."
+
+  - id: "SERUM_25OHD"
+    label: "Serum 25(OH)D (nmol/L)"
+    type: "biomarker"
+    cycles: "D_J"
+    col_biomarker: "SERUM_25OHD_NMOL"
+    axis1_levels: ["full_dj_cycles", "ej_lcmsms_only"]
+    axis2_levels: ["std_per_sd_energy_adj", "log1p_per_sd", "quartile_q4_vs_q1"]
+    endpoints: ["allcause", "heart", "cvd_dh", "accident_nco_dh"]
+    rationale: "Gold-standard 7-cycle objective blood biomarker; Axis 1 tests Cycle D RIA-calibrated inclusion vs E-J direct LC-MS/MS."
+
+  - id: "SERUM_VITC"
+    label: "Serum Vitamin C (umol/L, D+J)"
+    type: "biomarker"
+    cycles: "D_J_ONLY_DJ"
+    col_biomarker: "SERUM_VITC_UMOL"
+    axis1_levels: ["pooled_dj_cycles", "cycle_d_long_fu_only"]
+    axis2_levels: ["std_per_sd_energy_adj", "log1p_per_sd", "quartile_q4_vs_q1"]
+    endpoints: ["allcause", "heart"]
+    rationale: >
+      Objective water-soluble serum antioxidant triangulation vs Dietary Vitamin C (strictly
+      restricted to All-Cause & Heart per CDC I/J disclosure rule); Axis 1 directly tests D+J
+      follow-up asymmetry (Cycle D supplies 88.8% of t>0 deaths and 98.2% of t>24m deaths).

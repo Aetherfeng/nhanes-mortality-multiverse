@@ -1,0 +1,16 @@
+data/
+outputs/
+logs/
+.env*
+.venv/
+*.xpt
+*.dat
+*.joblib
+*.pkl
+*.parquet
+*.zip
+__pycache__/
+*.pyc
+*.pem
+*.key
+*.log

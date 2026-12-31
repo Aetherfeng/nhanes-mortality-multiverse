@@ -1,0 +1,9 @@
+exposure,exposure_label,allcause_wt_m23_hr,allcause_wt_m23_pct_sig,heart_wt_m23_hr,cvd_dh_wt_m23_hr,nco_wt_m1_hr,nco_wt_m1_pct_sig,nco_wt_m23_hr,nco_wt_m23_p05_hr,nco_wt_m23_p95_hr,nco_wt_m23_pct_sig,nco_abs_loghr_ge_allcause
+NUT_FIBE,Dietary Fiber (g/d),0.9259,38.54,1.0085,0.9003,0.6898,79.17,0.7932,0.6813,0.8592,23.96,True
+HEI2015,Healthy Eating Index-2015 (0-100),0.9615,19.27,0.978,0.9435,0.9388,0.0,1.08,0.9653,1.1794,0.0,True
+NUT_SODI,Dietary Sodium (mg/d),0.9344,14.58,1.0181,0.9621,0.8474,25.0,0.8616,0.7516,1.0323,6.25,True
+NUT_POTA,Dietary Potassium (mg/d),0.9901,0.0,0.9856,0.9175,0.9542,0.0,1.1113,0.9987,1.2894,6.25,True
+NUT_SFAT,Dietary Saturated Fat (g/d),1.0264,0.0,1.0005,1.0118,1.0664,0.0,1.0463,0.8075,1.2306,5.21,True
+NUT_OMEGA3M,Marine Omega-3 EPA+DHA (g/d),0.9906,0.0,0.974,0.9777,0.8711,0.0,0.8808,0.5329,0.9964,0.0,True
+NUT_VC,Dietary Vitamin C (mg/d),1.0171,0.0,0.9885,0.9949,0.9466,0.0,1.0006,0.8985,1.0763,0.0,False
+SERUM_25OHD,Serum 25(OH)D (nmol/L),0.8604,97.92,0.8324,0.8839,1.1426,0.0,1.265,1.0613,1.5256,30.21,True
